@@ -19,6 +19,9 @@ secret.key
 Jirafeau-master.zip
 prompt_claude_code_jirafeau_custom.md
 
+# Doc d'infrastructure prod (chemins, conteneur, commandes) — ne pas publier
+DEPLOIEMENT_PROD.md
+
 # Ignore file starting with dot, but keep others
 .*
 !.gitlab-ci.yml

@@ -5,6 +5,42 @@ Base : Jirafeau 4.7.1. Toutes les nouvelles options sont stockées en **SQLite**
 
 ---
 
+## [Custom 1.1] — 2026-05-30
+
+### Interface (refonte « moderne neutre »)
+- Nouvelle feuille `media/custom.css` (chargée après le thème) : palette claire neutre,
+  typographie sans-serif, cartes, boutons, focus, **mode sombre** automatique.
+- **Barre de navigation supérieure** pleine largeur avec la marque (issue de `ORGANISATION`),
+  liens à gauche, e-mail + déconnexion à droite ; menus refactorés en classes `jrf-*`.
+- **Responsive** : menu empilé, tableaux défilables, champs pleine largeur sur mobile ;
+  zone d'upload (dropzone) corrigée (ne déborde plus).
+- En-têtes HTTP **no-cache** sur les pages HTML + cache-buster sur `custom.css`.
+- Page d'administration `admin.php` modernisée (lisibilité, suppression du n° de version).
+
+### Comportement
+- `admin.php` : dès qu'un compte existe, l'accès non authentifié **redirige vers la page
+  de connexion par compte** (au lieu de l'ancien prompt « mot de passe administrateur »).
+- Connexion → atterrissage par défaut sur la page **Envoyer**.
+- **Envoi du lien par email directement depuis l'écran de résultat d'upload** (bouton visible
+  si le SMTP est activé), en plus de « Mes fichiers ».
+- SMTP : « SSL/TLS » = TLS implicite (port 465), « STARTTLS » (port 587) ; messages d'erreur
+  explicites.
+
+### Marque / licence
+- Retrait des mentions « Jirafeau » et du bandeau de copyright visibles (titre, pied de page,
+  page d'API, script Bash, interface admin) ; marque = `ORGANISATION`/`TITLE`.
+- Réglage **« URL du code source »** + lien discret « Code source » en pied de page
+  (conformité AGPL-3.0 : offrir les sources réellement exécutées). Les en-têtes de licence
+  restent dans les fichiers source.
+
+### Déploiement
+- Production servie par une **image construite depuis les sources** (`build: ./app`) au lieu de
+  l'image officielle ; données (SQLite, secret, fichiers) montées en volume hors image.
+- Documentation : voir `README_CUSTOM.md` (section 15). Détails d'infrastructure prod dans un
+  fichier local non versionné.
+
+---
+
 ## [Custom 1.0] — 2026-05-29
 
 ### Ajouté — Socle technique (`lib/custom/`)

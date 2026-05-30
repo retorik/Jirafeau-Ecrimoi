@@ -200,13 +200,48 @@ quota/maintenance n'y est ajoutée.
 
 ## 15. Déploiement / mise en service
 
-> ⚠️ À faire **après** une sauvegarde vérifiée de `var_root` et de `config.local.php`.
+> ⚠️ À faire **après** une sauvegarde vérifiée de `var_root` (fichiers + base SQLite)
+> et de `config.local.php`.
 
-1. Déployer le code (l'extension est additive).
-2. S'assurer que `pdo_sqlite` et `sodium` sont disponibles dans l'image/serveur.
-3. Première visite → `setup.php` crée l'admin et la base SQLite est initialisée automatiquement.
-4. Vérifier les permissions du `var_root` (lecture/écriture par le serveur web).
-5. Programmer le cron de nettoyage (section 10).
+### Principe
+L'application se construit **depuis les sources** via le `Dockerfile` du dépôt
+(`php:8.3-fpm-alpine` + lighttpd, qui embarquent `pdo_sqlite` et `sodium`).
+La configuration d'infrastructure (chemins, mot de passe admin de secours, web_root,
+organisation, titre…) est injectée par les **variables d'environnement** du
+`docker-compose` (voir `docker/README.md` et `docker/docker_config.php`). Toutes les
+**autres options** (sessions, SMTP, quotas, sécurité, maintenance…) sont administrables
+depuis l'UID et stockées en **SQLite**, jamais dans `.env`.
 
-Les détails d'environnement (domaines dev/prod, conteneurs, VPS) sont à compléter selon
-l'infrastructure cible.
+### Variables d'environnement utiles (compose de production)
+| Variable | Rôle |
+|---|---|
+| `WEB_ROOT` | URL publique avec slash final (ex. `https://mon.domaine/`) |
+| `VAR_ROOT` | Dossier de données (ex. `/data/`) — contient `jirafeau.sqlite` + `secret.key` |
+| `ORGANISATION` | Marque affichée dans la barre du haut |
+| `TITLE` | Titre de l'onglet navigateur |
+| `ADMIN_PASSWORD` | Mot de passe admin **de secours** (legacy) — non requis si un compte admin existe |
+| `UPLOAD_PASSWORD` / `UPLOAD_IP_NO_PASSWORD` | Hérité de Jirafeau, sans effet tant que l'upload anonyme reste désactivé |
+
+### Étapes
+1. **Sauvegarde** du `var_root` et de la config existante.
+2. **Déployer le code** sur le serveur (l'extension est additive, non destructive).
+3. **Construire et lancer** l'image depuis les sources (`docker compose build && docker compose up -d`).
+4. **Première visite** → redirection vers `setup.php` : création du 1ᵉʳ admin ; la base
+   SQLite et la clé `secret.key` sont créées automatiquement dans `var_root`.
+5. Vérifier les **permissions** du `var_root` (accès lecture/écriture par l'utilisateur web).
+6. Programmer le **cron de nettoyage** (voir section 10).
+7. Renseigner **Administration → Configuration → « URL du code source »** avec l'URL du
+   dépôt public (obligation AGPL : offrir le code source réellement exécuté).
+
+### Mises à jour
+Re-déployer les sources puis reconstruire l'image :
+`docker compose build && docker compose up -d`. Les données (`var_root`, base SQLite,
+réglages, secret) sont conservées car montées en volume hors de l'image. Pensez à
+**pousser les modifications sur le dépôt public** pour garder les sources AGPL à jour.
+
+### Rollback
+Conserver une copie de l'ancien `docker-compose.yml` (ou de l'ancienne image). En cas de
+souci, restaurer ce fichier et relancer `docker compose up -d`.
+
+> Les chemins, noms de conteneur et commandes exactes de **l'instance de production**
+> sont consignés dans `DEPLOIEMENT_PROD.md` (non versionné, local au serveur d'admin).
