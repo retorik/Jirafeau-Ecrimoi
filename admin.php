@@ -1,0 +1,354 @@
+<?php
+/*
+ *  Jirafeau, your web file repository
+ *  Copyright (C) 2008  Julien "axolotl" BERNARD <axolotl@magieeternelle.org>
+ *  Copyright (C) 2015  Jerome Jutteau <jerome@jutteau.fr>
+ *  Copyright (C) 2024  Jirafeau project <https://gitlab.com/jirafeau> (see AUTHORS.md)
+ *
+ *  This program is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU Affero General Public License as
+ *  published by the Free Software Foundation, either version 3 of the
+ *  License, or (at your option) any later version.
+ *
+ *  This program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU Affero General Public License for more details.
+ *
+ *  You should have received a copy of the GNU Affero General Public License
+ *  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+define('JIRAFEAU_ROOT', dirname(__FILE__) . '/');
+
+require(JIRAFEAU_ROOT . 'lib/settings.php');
+require(JIRAFEAU_ROOT . 'lib/functions.php');
+require(JIRAFEAU_ROOT . 'lib/lang.php');
+
+if (php_sapi_name() != "cli") {
+    jirafeau_session_boot();
+    jirafeau_send_security_headers();
+}
+
+/* Check if installation is OK. */
+if (file_exists(JIRAFEAU_ROOT . 'install.php')
+    && !file_exists(JIRAFEAU_ROOT . 'lib/config.local.php')) {
+    header('Location: install.php');
+    exit;
+}
+
+/* If called from CLI, no password or graphical interface */
+if (php_sapi_name() == "cli") {
+    if ($cfg['installation_done'] == false) {
+        die("Installation not completed yet.\n");
+    }
+    if ((count($argv) > 1) && $argv[1] == 'clean_expired') {
+        $total = jirafeau_admin_clean();
+        echo "$total expired files deleted.\n";
+    } elseif ((count($argv) > 1) && $argv[1] == 'clean_async') {
+        $total = jirafeau_admin_clean_async();
+        echo "$total old unfinished transfers deleted.\n";
+    } elseif ((count($argv) > 1) && $argv[1] == 'clean_custom') {
+        /* Custom housekeeping: log retention, expired sessions/tokens, rate events,
+         * and synchronisation of the user_files ownership table. */
+        $report = jirafeau_custom_housekeeping();
+        echo "Custom cleanup done: "
+           . $report['logs'] . " old logs, "
+           . $report['tokens'] . " expired remember tokens, "
+           . $report['rate'] . " old rate events, "
+           . $report['files'] . " orphan ownership rows.\n";
+    } else {
+        die("No command found. Should be admin.php <clean_expired|clean_async|clean_custom>.\n");
+    }
+}
+/* Second check: Challenge by IP */
+elseif (true === jirafeau_challenge_admin_ip($cfg, get_ip_address($cfg))) {
+    /* Custom: account-based admin access takes precedence over the legacy
+     * admin password. An account admin is treated as logged in. */
+    $account_admin = function_exists('jirafeau_is_admin') && jirafeau_is_admin();
+    if ($account_admin && empty($_SESSION['admin_csrf'])) {
+        jirafeau_admin_session_start();
+    }
+
+    if (!$account_admin) {
+        /* Dès qu'au moins un compte existe, l'accès admin passe par la page de
+         * connexion par compte (et non par l'ancien mot de passe admin). */
+        if (function_exists('jirafeau_accounts_ready') && jirafeau_accounts_ready()) {
+            header('Location: login.php?next=admin.php');
+            exit;
+        }
+        /* Aucun compte (cas de bascule) : comportement legacy ou message NO_ADMIN. */
+        if (empty($cfg['admin_password']) && empty($cfg['admin_http_auth_user'])) {
+            require(JIRAFEAU_ROOT . 'lib/template/header.php');
+            echo '<div class="error"><p>'.
+               t('NO_ADMIN') .
+               '</p></div>';
+            require(JIRAFEAU_ROOT.'lib/template/footer.php');
+            exit;
+        }
+    }
+
+    /* Logout if requested. */
+    if (jirafeau_admin_session_logged() && isset($_POST['action']) && (strcmp($_POST['action'], 'logout') == 0)) {
+        jirafeau_session_end();
+    }
+
+    if (!$account_admin && !jirafeau_admin_session_logged()) {
+        /* Test HTTP authentication. */
+        if (!empty($cfg['admin_http_auth_user']) &&
+          ((is_array($cfg['admin_http_auth_user']) && in_array($_SERVER['PHP_AUTH_USER'], $cfg['admin_http_auth_user'])) ||
+          (($cfg['admin_http_auth_user'] == $_SERVER['PHP_AUTH_USER'])))) {
+            jirafeau_admin_session_start();
+        }
+        /* Test web password authentication. */
+        elseif (!empty($cfg['admin_password']) && isset($_POST['admin_password'])) {
+            if (hash_equals($cfg['admin_password'], hash('sha256', $_POST['admin_password']))) {
+                jirafeau_admin_session_start();
+            } else {
+                require(JIRAFEAU_ROOT . 'lib/template/header.php');
+                echo '<div class="error"><p>'. t('BAD_PSW') . '</p></div>';
+                require(JIRAFEAU_ROOT.'lib/template/footer.php');
+                exit;
+            }
+        }
+        /* Admin password prompt form. */
+        else {
+            require(JIRAFEAU_ROOT . 'lib/template/header.php'); ?>
+          <form method="post" class="form login">
+          <fieldset>
+              <table>
+              <tr>
+                  <td class = "label"><label for = "enter_password">
+                  <?php echo t('ADMIN_PSW') . ':'; ?></label>
+                  </td>
+              </tr>
+              <tr>
+                  <td class = "field"><input type = "password"
+                  name = "admin_password" id = "admin_password"
+                  size = "40" autocomplete = "current-password" />
+                  </td>
+              </tr>
+              <tr class = "nav">
+                  <td class = "nav next">
+                  <input type = "submit" name = "key" value =
+                  "<?php echo t('LOGIN'); ?>" />
+                  </td>
+              </tr>
+              </table>
+          </fieldset>
+          </form>
+          <?php
+          require(JIRAFEAU_ROOT.'lib/template/footer.php');
+            exit;
+        }
+    }
+
+    /* Operations may take a long time.
+     * Be sure PHP's safe mode is off.
+     */
+    @set_time_limit(0);
+
+    /* Show admin interface if not downloading a file. */
+    if (!(isset($_POST['action']) && strcmp($_POST['action'], 'download') == 0)) {
+        require(JIRAFEAU_ROOT . 'lib/template/header.php'); ?><h2>Administration</h2><?php
+        /* Custom: admin tab navigation (account admins). */
+        if ($account_admin) {
+            echo '<nav class="jrf-tabs">';
+            echo '<span class="jrf-tab-active">Fichiers</span>';
+            echo '<a href="admin_users.php">Utilisateurs</a>';
+            echo '<a href="admin_config.php">Configuration</a>';
+            echo '<a href="admin_smtp.php">SMTP</a>';
+            echo '<a href="admin_stats.php">Statistiques</a>';
+            echo '<a href="admin_logs.php">Journaux</a>';
+            echo '</nav>';
+        }
+
+        if ($cfg['enable_crypt'] && !(extension_loaded('sodium'))) {
+            echo '<div class="error"><p>'.t('SODIUM_UNAVAILABLE').'</p></div>';
+        }
+
+        ?><div id = "admin">
+          <fieldset><legend><?php echo t('ACTIONS'); ?></legend>
+          <table>
+          <form method="post">
+          <tr>
+              <input type = "hidden" name = "action" value = "clean"/>
+              <?php echo jirafeau_admin_csrf_field() ?>
+              <td class = "info">
+                  <?php echo t('CLEAN_EXPIRED'); ?>
+              </td>
+              <td></td>
+              <td>
+                  <input type = "submit" value = "<?php echo t('CLEAN'); ?>" />
+              </td>
+          </tr>
+          </form>
+          <form method="post">
+          <tr>
+              <input type = "hidden" name = "action" value = "clean_async"/>
+              <?php echo jirafeau_admin_csrf_field() ?>
+              <td class = "info">
+                  <?php echo t('CLEAN_INCOMPLETE'); ?>
+              </td>
+              <td></td>
+              <td>
+                  <input type = "submit" value = "<?php echo t('CLEAN'); ?>" />
+              </td>
+          </tr>
+          </form>
+          <form method="post">
+          <tr>
+              <input type = "hidden" name = "action" value = "list"/>
+              <?php echo jirafeau_admin_csrf_field() ?>
+              <td class = "info">
+                  <?php echo t('LS_FILES'); ?>
+              </td>
+              <td></td>
+              <td>
+                  <input type = "submit" value = "<?php echo t('LIST'); ?>" />
+              </td>
+          </tr>
+          </form>
+          <form method="post">
+              <tr>
+                  <input type = "hidden" name = "action" value = "size"/>
+                  <?php echo jirafeau_admin_csrf_field() ?>
+                  <td class = "info">
+                      <?php echo t('SIZE_DATA'); ?>
+                  </td>
+                  <td></td>
+                  <td>
+                      <input type = "submit" value = "<?php echo t('SIZE'); ?>" />
+                  </td>
+              </tr>
+          </form>
+          <form method="post">
+          <tr>
+              <input type = "hidden" name = "action" value = "search_by_name"/>
+              <?php echo jirafeau_admin_csrf_field() ?>
+              <td class = "info">
+                  <?php echo t('SEARCH_NAME'); ?>
+              </td>
+              <td>
+                  <input type = "text" name = "name" id = "name"/>
+              </td>
+              <td>
+                  <input type = "submit" value = "<?php echo t('SEARCH'); ?>" />
+              </td>
+          </tr>
+          </form>
+          <form method="post">
+          <tr>
+              <input type = "hidden" name = "action" value = "search_by_file_hash"/>
+              <?php echo jirafeau_admin_csrf_field() ?>
+              <td class = "info">
+                  <?php echo t('SEARH_BY_HASH'); ?>
+              </td>
+              <td>
+                  <input type = "text" name = "hash" id = "hash"/>
+              </td>
+              <td>
+                  <input type = "submit" value = "<?php echo t('SEARCH'); ?>" />
+              </td>
+          </tr>
+          </form>
+          <form method="post">
+          <tr>
+              <input type = "hidden" name = "action" value = "search_link"/>
+              <?php echo jirafeau_admin_csrf_field() ?>
+              <td class = "info">
+                  <?php echo t('SEARCH_LINK'); ?>
+              </td>
+              <td>
+                  <input type = "text" name = "link" id = "link"/>
+              </td>
+              <td>
+                  <input type = "submit" value = "<?php echo t('SEARCH'); ?>" />
+              </td>
+          </tr>
+          </form>
+          </table>
+          <form method="post">
+              <input type = "hidden" name = "action" value = "logout" />
+              <?php echo jirafeau_admin_csrf_field() ?>
+              <input type = "submit" value = "<?php echo t('LOGOUT'); ?>" />
+          </form>
+          </fieldset></div><?php
+    }
+
+    /* Check for actions */
+    if (isset($_POST['action'])) {
+        /* Custom: enforce CSRF on every admin action (the legacy gate is
+         * bypassed for account admins, so verify the token explicitly here). */
+        if (!jirafeau_admin_session_logged()) {
+            http_response_code(403);
+            die('Invalid CSRF token.');
+        }
+        if (strcmp($_POST['action'], 'clean') == 0) {
+            $total = jirafeau_admin_clean();
+            echo '<div class="message">' . NL;
+            echo '<p>';
+            echo t('CLEANED_FILES_CNT') . ' : ' . $total;
+            echo '</p></div>';
+        } elseif (strcmp($_POST['action'], 'clean_async') == 0) {
+            $total = jirafeau_admin_clean_async();
+            echo '<div class="message">' . NL;
+            echo '<p>';
+            echo t('CLEANED_FILES_CNT') . ' : ' . $total;
+            echo '</p></div>';
+        } elseif (strcmp($_POST['action'], 'size') == 0) {
+            $size = jirafeau_dir_size($cfg['var_root']);
+            $human_size = jirafeau_human_size($size);
+            echo '<div class="message">' . NL;
+            echo '<p>' . t('SIZE_DATA') . ': ' . $human_size .'</p>';
+            echo '</div>';
+        } elseif (strcmp($_POST['action'], 'list') == 0) {
+            jirafeau_admin_list("", "", "");
+        } elseif (strcmp($_POST['action'], 'search_by_name') == 0) {
+            jirafeau_admin_list($_POST['name'], "", "");
+        } elseif (strcmp($_POST['action'], 'search_by_file_hash') == 0) {
+            jirafeau_admin_list("", $_POST['hash'], "");
+        } elseif (strcmp($_POST['action'], 'search_link') == 0) {
+            jirafeau_admin_list("", "", $_POST['link']);
+        } elseif (strcmp($_POST['action'], 'delete_link') == 0) {
+            jirafeau_delete_link($_POST['link']);
+            if (jirafeau_db_ready()) {
+                JirafeauUserFiles::markDeletedByLink($_POST['link']);
+            }
+            JirafeauAudit::log('file_delete', 'info', 'Lien supprimé (admin) : ' . $_POST['link']);
+            echo '<div class="message">' . NL;
+            echo '<p>' . t('LINK_DELETED') . '</p></div>';
+        } elseif (strcmp($_POST['action'], 'delete_file') == 0) {
+            $count = jirafeau_delete_file($_POST['hash']);
+            if (jirafeau_db_ready()) {
+                JirafeauDB::run('UPDATE user_files SET is_deleted = 1 WHERE file_hash = :h', array(':h' => $_POST['hash']));
+            }
+            JirafeauAudit::log('file_delete', 'info', 'Fichier supprimé (admin) : ' . $_POST['hash']);
+            echo '<div class="message">' . NL;
+            echo '<p>' . t('DELETED_LINKS') . ' : ' . $count . '</p></div>';
+        } elseif (strcmp($_POST['action'], 'download') == 0) {
+            $l = jirafeau_get_link($_POST['link']);
+            if (!count($l)) {
+                return;
+            }
+            $p = s2p($l['hash']);
+            header('Content-Length: ' . $l['file_size']);
+            header('Content-Type: ' . $l['mime_type']);
+            header('Content-Disposition: attachment; filename="' .
+                  $l['file_name'] . '"');
+            if (file_exists(VAR_FILES . $p . $l['hash'])) {
+                $r = fopen(VAR_FILES . $p . $l['hash'], 'r');
+                while (!feof($r)) {
+                    print fread($r, 1024);
+                }
+                fclose($r);
+            }
+            exit;
+        }
+    }
+
+    require(JIRAFEAU_ROOT.'lib/template/footer.php');
+} else {
+    require(JIRAFEAU_ROOT . 'lib/template/header.php');
+    jirafeau_fatal_error(t('ACCESS_KO'), $cfg);
+}
+?>

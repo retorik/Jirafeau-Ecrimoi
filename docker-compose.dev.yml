@@ -1,0 +1,34 @@
+# Jirafeau Custom — environnement de DÉVELOPPEMENT local (Mac).
+# Conteneur : jirafeau-dev  (http://localhost:8080)
+#
+# Ce fichier est dédié au dev/test et n'altère pas le docker-compose.yaml d'origine.
+# Le code source est monté en direct dans /www pour itérer sans rebuild.
+# Les données (fichiers + base SQLite jirafeau.sqlite + secret.key) vivent dans
+# le volume nommé jirafeau_dev_data (monté sur /data = var_root).
+#
+# Lancement :   docker compose -f docker-compose.dev.yml up -d --build
+# Logs :        docker compose -f docker-compose.dev.yml logs -f
+# Arrêt :       docker compose -f docker-compose.dev.yml down
+
+services:
+  jirafeau-dev:
+    build:
+      context: .
+    image: jirafeau-dev
+    container_name: jirafeau-dev
+    restart: unless-stopped
+    volumes:
+      - .:/www
+      - jirafeau_dev_data:/data
+    environment:
+      # Mot de passe admin "legacy" (rétro-compat). La gestion par comptes
+      # se fait via le wizard /setup.php — ces variables ne configurent PAS
+      # les nouvelles options (sessions, SMTP, quotas...) qui sont en base.
+      ADMIN_PASSWORD: change-me-in-local
+      WEB_ROOT: 'http://localhost:8080/'
+      LANG: fr
+    ports:
+      - "8080:80"
+
+volumes:
+  jirafeau_dev_data:

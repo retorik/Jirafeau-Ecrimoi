@@ -1,0 +1,315 @@
+/*
+ *  Jirafeau Custom — thème « moderne neutre » (surcouche).
+ *  Chargé APRÈS le thème Jirafeau ; n'altère pas les fichiers de thème.
+ *  Palette claire neutre, barre de navigation supérieure, mode sombre auto.
+ */
+
+:root {
+    --jrf-bg:        #f4f5f7;
+    --jrf-card:      #ffffff;
+    --jrf-text:      #1f2430;
+    --jrf-muted:     #6b7280;
+    --jrf-border:    #e5e7eb;
+    --jrf-accent:    #2563eb;
+    --jrf-accent-2:  #1d4ed8;
+    --jrf-primary:   #2563eb;
+    --jrf-primary-2: #1d4ed8;
+    --jrf-topbar:    #ffffff;
+    --jrf-th-bg:     #f3f4f6;
+    --jrf-zebra:     #f9fafb;
+    --jrf-focus:     rgba(37,99,235,.25);
+    --jrf-ok-bg:#e7f6ec; --jrf-ok-tx:#0f7a37; --jrf-ok-bd:#bce5cb;
+    --jrf-err-bg:#fdecec; --jrf-err-tx:#c0271f; --jrf-err-bd:#f4c9c6;
+    --jrf-info-bg:#eaf1fe; --jrf-info-tx:#1a4fb4; --jrf-info-bd:#cfdffb;
+    --jrf-radius:    12px;
+    --jrf-shadow:    0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.05);
+    --jrf-shadow-lg: 0 4px 12px rgba(16,24,40,.08);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --jrf-bg:        #14171c;
+        --jrf-card:      #1c2129;
+        --jrf-text:      #e7eaf0;
+        --jrf-muted:     #9aa3b2;
+        --jrf-border:    #2c333d;
+        --jrf-accent:    #6f9bff;
+        --jrf-accent-2:  #8fb2ff;
+        --jrf-primary:   #4f8bff;
+        --jrf-primary-2: #6f9bff;
+        --jrf-topbar:    #171b21;
+        --jrf-th-bg:     #232a33;
+        --jrf-zebra:     #1f242c;
+        --jrf-focus:     rgba(111,155,255,.3);
+        --jrf-ok-bg:#10311f; --jrf-ok-tx:#74d59b; --jrf-ok-bd:#1e4a31;
+        --jrf-err-bg:#3a1d1b; --jrf-err-tx:#f5a39d; --jrf-err-bd:#5c2c28;
+        --jrf-info-bg:#15233f; --jrf-info-tx:#9dbcff; --jrf-info-bd:#27406e;
+        --jrf-shadow:    0 1px 3px rgba(0,0,0,.45);
+        --jrf-shadow-lg: 0 6px 18px rgba(0,0,0,.5);
+    }
+}
+
+/* ---- Base ---- */
+body {
+    background: var(--jrf-bg) !important;
+    color: var(--jrf-text) !important;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+    line-height: 1.55;
+    font-size: 16px;
+    margin: 0 !important;
+}
+#content {
+    max-width: 1000px;
+    margin: 0 auto !important;
+    padding: 1.6em 1.4em 3em !important;
+}
+h2 { color: var(--jrf-text); font-weight: 700; text-align: left; }
+a { color: var(--jrf-primary); text-decoration: none; }
+a:hover { color: var(--jrf-primary-2); text-decoration: underline; }
+
+/* On masque le grand logo brun : la marque est dans la barre du haut. */
+#content h1.jrf-logo { display: none !important; }
+
+/* ---- Barre de navigation supérieure ---- */
+.jrf-topbar {
+    background: var(--jrf-topbar);
+    border-bottom: 1px solid var(--jrf-border);
+    box-shadow: var(--jrf-shadow);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+.jrf-topbar-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: .55em 1.2em;
+    display: flex;
+    align-items: center;
+    gap: 1.2em;
+}
+.jrf-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: .5em;
+    font-weight: 800;
+    font-size: 1.18em;
+    color: var(--jrf-text) !important;
+    letter-spacing: .2px;
+    text-decoration: none !important;
+    flex: 0 0 auto;
+}
+.jrf-brand:hover { color: var(--jrf-text) !important; }
+.jrf-brand-dot {
+    width: 18px; height: 18px; border-radius: 6px;
+    background: linear-gradient(135deg, var(--jrf-accent), var(--jrf-accent-2));
+    display: inline-block;
+}
+.jrf-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25em;
+    flex: 1 1 auto;
+    margin: 0;
+}
+.jrf-nav a.jrf-link {
+    color: var(--jrf-muted);
+    padding: .5em .85em;
+    border-radius: 8px;
+    font-weight: 600;
+    line-height: 1;
+}
+.jrf-nav a.jrf-link:hover {
+    background: var(--jrf-bg);
+    color: var(--jrf-text);
+    text-decoration: none;
+}
+.jrf-nav .jrf-spacer { flex: 1 1 auto; }
+.jrf-nav .jrf-user { color: var(--jrf-muted); font-size: .9em; padding: 0 .4em; }
+.jrf-nav form { display: inline; margin: 0; }
+.jrf-btn-link {
+    background: transparent;
+    border: 1px solid var(--jrf-border);
+    color: var(--jrf-text);
+    cursor: pointer;
+    font: inherit; font-weight: 600;
+    padding: .45em .85em; border-radius: 8px;
+}
+.jrf-btn-link:hover { background: var(--jrf-err-bg); color: var(--jrf-err-tx); border-color: var(--jrf-err-bd); }
+/* priorité sur la règle générique des boutons submit */
+#content .jrf-btn-link, .jrf-topbar .jrf-btn-link { background: transparent; color: var(--jrf-text); }
+
+/* ---- Onglets d'administration ---- */
+nav.jrf-tabs {
+    display: flex; flex-wrap: wrap; gap: .3em;
+    margin: 0 0 1.6em; padding: .4em;
+    background: var(--jrf-card);
+    border: 1px solid var(--jrf-border);
+    border-radius: var(--jrf-radius);
+    box-shadow: var(--jrf-shadow);
+}
+nav.jrf-tabs a, nav.jrf-tabs span.jrf-tab-active {
+    padding: .5em .9em; border-radius: 8px; font-weight: 600; line-height: 1;
+}
+nav.jrf-tabs a { color: var(--jrf-muted); }
+nav.jrf-tabs a:hover { background: var(--jrf-bg); color: var(--jrf-text); text-decoration: none; }
+nav.jrf-tabs span.jrf-tab-active { background: var(--jrf-accent); color: #fff; }
+
+/* ---- Cartes (fieldset) ---- */
+#admin fieldset, #users fieldset, #files fieldset, #profile fieldset,
+#login fieldset, #sendmail fieldset, #install fieldset {
+    background: var(--jrf-card);
+    border: 1px solid var(--jrf-border) !important;
+    border-radius: var(--jrf-radius);
+    box-shadow: var(--jrf-shadow);
+    padding: 1.2em 1.4em !important;
+    margin: 1.1em 0 !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    width: auto !important;
+}
+#admin legend, #users legend, #files legend, #profile legend,
+#login legend, #sendmail legend, #install legend {
+    background: transparent !important;
+    color: var(--jrf-text) !important;
+    font-weight: 700;
+    font-size: 1.05em !important;
+    padding: 0 .3em !important;
+}
+
+/* ---- Formulaires ---- */
+#content input[type=text], #content input[type=email], #content input[type=password],
+#content input[type=number], #content select, #content textarea {
+    background: var(--jrf-card);
+    color: var(--jrf-text);
+    border: 1px solid var(--jrf-border);
+    border-radius: 8px;
+    padding: .55em .7em;
+    font: inherit;
+    max-width: 100%;
+}
+#content input:focus, #content select:focus, #content textarea:focus {
+    outline: none;
+    border-color: var(--jrf-primary);
+    box-shadow: 0 0 0 3px var(--jrf-focus);
+}
+#content label { color: var(--jrf-text); }
+
+/* ---- Boutons ---- */
+#content input[type=submit], #content button[type=submit] {
+    background: var(--jrf-primary);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: .58em 1.15em;
+    font: inherit; font-weight: 600;
+    cursor: pointer;
+}
+#content input[type=submit]:hover, #content button[type=submit]:hover { background: var(--jrf-primary-2); }
+
+/* ---- Tableaux ---- */
+#content table { border-collapse: collapse; width: 100%; }
+#admin table th, #files table th, #content table th {
+    background: var(--jrf-th-bg);
+    color: var(--jrf-text);
+    text-align: left;
+    padding: .6em .7em;
+    border-bottom: 1px solid var(--jrf-border);
+    font-weight: 700;
+}
+#admin table td, #files table td, #content table td {
+    padding: .55em .7em;
+    border-bottom: 1px solid var(--jrf-border);
+    vertical-align: top;
+}
+#admin table tr:nth-child(even) td, #files table tr:nth-child(even) td { background: var(--jrf-zebra); }
+
+/* ---- Messages (uniquement les blocs <div>, pas les cellules .info des tableaux) ---- */
+div.message, div.info, div.error {
+    border-radius: var(--jrf-radius);
+    padding: .85em 1.1em !important;
+    margin: 1em 0 !important;
+    border: 1px solid transparent;
+}
+div.message { background: var(--jrf-ok-bg) !important; color: var(--jrf-ok-tx) !important; border-color: var(--jrf-ok-bd); }
+div.error   { background: var(--jrf-err-bg) !important; color: var(--jrf-err-tx) !important; border-color: var(--jrf-err-bd); }
+div.info    { background: var(--jrf-info-bg) !important; color: var(--jrf-info-tx) !important; border-color: var(--jrf-info-bd); }
+div.message p, div.info p, div.error p { margin: 0; }
+
+/* ---- Outils d'administration (onglet Fichiers) : table d'actions lisible ---- */
+#admin fieldset > table { width: 100%; }
+#admin td.info {
+    font-weight: 600;
+    color: var(--jrf-text);
+    text-align: left;
+    background: transparent !important;
+    border: none !important;
+    vertical-align: middle;
+}
+#admin fieldset > table td { border: none; vertical-align: middle; }
+#admin fieldset > table tr:nth-child(even) td { background: transparent; }
+
+/* ---- Divers ---- */
+p.config, .config { color: var(--jrf-muted); }
+details summary { cursor: pointer; color: var(--jrf-primary); font-weight: 600; }
+#copyright { color: var(--jrf-muted); margin-top: 2em; font-size: .9em; }
+#copyright a { color: var(--jrf-muted); }
+#files input[readonly] { background: var(--jrf-bg); color: var(--jrf-muted); }
+
+/* ---- Zone d'upload : dropzone moderne ---- */
+#upload fieldset {
+    min-width: 0 !important;
+    width: auto !important;
+    max-width: 620px;
+    margin: 1.4em auto !important;
+    border: 2px dashed var(--jrf-border) !important;
+    border-radius: 16px !important;
+    background: var(--jrf-card) !important;
+    box-shadow: var(--jrf-shadow);
+    transition: border-color .15s ease, background-color .15s ease;
+}
+#upload fieldset:hover { border-color: var(--jrf-primary) !important; }
+#upload legend { background: transparent !important; color: var(--jrf-text) !important; font-weight: 700; }
+#drop_hint { color: var(--jrf-muted); font-size: 1.02em; margin-bottom: .4em; }
+#selected_file_info { color: var(--jrf-primary); }
+/* Bouton "Envoyer le lien par email" (SMTP) dans l'encart de résultat */
+.jrf-email-btn {
+    display: inline-block;
+    background: var(--jrf-primary);
+    color: #fff !important;
+    border-radius: 8px;
+    padding: .5em 1em;
+    font-weight: 600;
+    text-decoration: none !important;
+    margin-top: .3em;
+}
+.jrf-email-btn:hover { background: var(--jrf-primary-2); color: #fff !important; }
+/* Masquer l'icône mailto d'origine (image cassée) */
+#upload_link_email, #upload_image_email { display: none !important; }
+
+#upload_finished, #uploading {
+    background: var(--jrf-card); border: 1px solid var(--jrf-border);
+    border-radius: var(--jrf-radius); padding: 1em 1.2em; box-shadow: var(--jrf-shadow);
+    max-width: 620px; margin: 1em auto;
+}
+
+/* ---- RESPONSIVE ---- */
+@media (max-width: 820px) {
+    .jrf-topbar-inner { flex-wrap: wrap; gap: .5em; padding: .55em .9em; }
+    .jrf-nav { width: 100%; }
+}
+@media (max-width: 640px) {
+    body { font-size: 15.5px; }
+    #content { padding: 1em .9em 2.5em !important; }
+    fieldset { min-width: 0 !important; width: auto !important; }
+    #content table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .jrf-nav { flex-direction: column; align-items: stretch; gap: .25em; }
+    .jrf-nav .jrf-spacer { display: none; }
+    .jrf-nav a.jrf-link { width: 100%; }
+    .jrf-nav .jrf-user { order: 10; text-align: center; padding: .3em; }
+    .jrf-nav form { order: 11; width: 100%; display: block; }
+    .jrf-nav .jrf-btn-link { width: 100%; box-sizing: border-box; }
+    nav.jrf-tabs { justify-content: flex-start; overflow-x: auto; }
+    #content input[type=text], #content input[type=email], #content input[type=password],
+    #content input[type=number], #content select, #content textarea { width: 100%; box-sizing: border-box; }
+}

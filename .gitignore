@@ -1,0 +1,27 @@
+lib/config.local.php
+lib/tos.local.txt
+media/custom/
+media/dark-custom/
+var-*
+*._*
+composer.phar
+/vendor
+.idea/
+
+# Jirafeau Custom: local data / secrets must never be committed
+jirafeau_data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+secret.key
+
+# Artefacts non nécessaires au dépôt
+Jirafeau-master.zip
+prompt_claude_code_jirafeau_custom.md
+
+# Ignore file starting with dot, but keep others
+.*
+!.gitlab-ci.yml
+!.gitignore
+!.dockerignore
+!.htaccess.sample
