@@ -5,6 +5,20 @@ Base : Jirafeau 4.7.1. Toutes les nouvelles options sont stockées en **SQLite**
 
 ---
 
+## [Custom 1.2] — 2026-06-02
+
+### Authentification de l'upload
+- **Suppression définitive du mot de passe d'upload « legacy ».** L'accès à l'envoi de
+  fichiers est désormais gouverné **uniquement par le compte utilisateur** (email + mot de passe).
+  - `index.php` : retrait du bloc de challenge (mot de passe d'upload + IP) et du formulaire
+    « Mot de passe : ». Un visiteur non connecté est déjà redirigé vers `login.php`.
+  - `script.php` autorisait déjà l'upload par compte (le challenge mot de passe/IP ne
+    s'appliquait qu'à l'upload anonyme) — inchangé.
+  - Prod : retrait des variables d'environnement `UPLOAD_PASSWORD` et `UPLOAD_IP_NO_PASSWORD`
+    du `docker-compose.yml` pour que `config.local.php` reste propre après chaque rebuild.
+
+---
+
 ## [Custom 1.1] — 2026-05-30
 
 ### Interface (refonte « moderne neutre »)
